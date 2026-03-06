@@ -1,4 +1,7 @@
 import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import { v4 as uuidv4 } from 'uuid';
+import { products as allProducts } from '@/lib/data';
 
 export interface Product {
   id: string;
@@ -27,7 +30,6 @@ export interface CartItem {
 }
 
 export interface Cart {
-  id?: string;
   items: CartItem[];
 }
 
@@ -45,76 +47,75 @@ interface CartState {
   closeCart: () => void;
 }
 
-export const useCartStore = create<CartState>((set, get) => ({
-  cart: { items: [] },
-  isLoading: false,
-  isOpen: false,
+export const useCartStore = create<CartState>()(
+  persist(
+    (set, get) => ({
+      cart: { items: [] },
+      isLoading: false,
+      isOpen: false,
 
-  fetchCart: async () => {
-    set({ isLoading: true });
-    try {
-      const response = await fetch('/api/cart');
-      const data = await response.json();
-      set({ cart: data, isLoading: false });
-    } catch (error) {
-      console.error('Error fetching cart:', error);
-      set({ isLoading: false });
+      fetchCart: async () => {
+        // Cart is already loaded from localStorage via persist
+      },
+
+      addToCart: async (productId: string, quantity = 1) => {
+        const product = allProducts.find((p) => p.id === productId);
+        if (!product) return;
+
+        const { cart } = get();
+        const existing = cart.items.find((i) => i.product.id === productId);
+
+        if (existing) {
+          set({
+            cart: {
+              items: cart.items.map((i) =>
+                i.product.id === productId
+                  ? { ...i, quantity: i.quantity + quantity }
+                  : i
+              ),
+            },
+            isOpen: true,
+          });
+        } else {
+          set({
+            cart: {
+              items: [...cart.items, { id: uuidv4(), product, quantity }],
+            },
+            isOpen: true,
+          });
+        }
+      },
+
+      updateQuantity: async (itemId: string, quantity: number) => {
+        const { cart } = get();
+        if (quantity <= 0) {
+          set({ cart: { items: cart.items.filter((i) => i.id !== itemId) } });
+        } else {
+          set({
+            cart: {
+              items: cart.items.map((i) =>
+                i.id === itemId ? { ...i, quantity } : i
+              ),
+            },
+          });
+        }
+      },
+
+      removeItem: async (itemId: string) => {
+        const { cart } = get();
+        set({ cart: { items: cart.items.filter((i) => i.id !== itemId) } });
+      },
+
+      clearCart: async () => {
+        set({ cart: { items: [] } });
+      },
+
+      toggleCart: () => set((state) => ({ isOpen: !state.isOpen })),
+      openCart: () => set({ isOpen: true }),
+      closeCart: () => set({ isOpen: false }),
+    }),
+    {
+      name: 'techgear-cart',
     }
-  },
-
-  addToCart: async (productId: string, quantity = 1) => {
-    try {
-      const response = await fetch('/api/cart', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ productId, quantity }),
-      });
-      const data = await response.json();
-      set({ cart: data, isOpen: true });
-    } catch (error) {
-      console.error('Error adding to cart:', error);
-    }
-  },
-
-  updateQuantity: async (itemId: string, quantity: number) => {
-    try {
-      const response = await fetch('/api/cart', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ itemId, quantity }),
-      });
-      const data = await response.json();
-      set({ cart: data });
-    } catch (error) {
-      console.error('Error updating cart:', error);
-    }
-  },
-
-  removeItem: async (itemId: string) => {
-    try {
-      const response = await fetch(`/api/cart?itemId=${itemId}`, {
-        method: 'DELETE',
-      });
-      const data = await response.json();
-      set({ cart: data });
-    } catch (error) {
-      console.error('Error removing from cart:', error);
-    }
-  },
-
-  clearCart: async () => {
-    try {
-      const response = await fetch('/api/cart', {
-        method: 'DELETE',
-      });
-      const data = await response.json();
-      set({ cart: data });
-    } catch (error) {
-      console.error('Error clearing cart:', error);
-    }
-  },
-
-  toggleCart: () => set((state) => ({ isOpen: !state.isOpen })),
-  openCart: () => set({ isOpen: true }),
-  closeCart: () => set({ isOpen: false }),
-}));
+  )
+);

@@ -1,43 +1,35 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { db } from '@/lib/db';
+import { products } from '@/lib/data';
 
 export async function GET(request: NextRequest) {
-  try {
-    const { searchParams } = new URL(request.url);
-    const category = searchParams.get('category');
-    const featured = searchParams.get('featured');
-    const search = searchParams.get('search');
-    const limit = searchParams.get('limit');
+  const { searchParams } = new URL(request.url);
+  const category = searchParams.get('category');
+  const featured = searchParams.get('featured');
+  const search = searchParams.get('search');
+  const limit = searchParams.get('limit');
 
-    const where: Record<string, unknown> = {};
+  let result = [...products];
 
-    if (category) {
-      where.category = { slug: category };
-    }
-
-    if (featured === 'true') {
-      where.featured = true;
-    }
-
-    if (search) {
-      where.OR = [
-        { name: { contains: search } },
-        { description: { contains: search } },
-      ];
-    }
-
-    const products = await db.product.findMany({
-      where,
-      include: {
-        category: true,
-      },
-      orderBy: { createdAt: 'desc' },
-      take: limit ? parseInt(limit) : undefined,
-    });
-
-    return NextResponse.json(products);
-  } catch (error) {
-    console.error('Error fetching products:', error);
-    return NextResponse.json({ error: 'Failed to fetch products' }, { status: 500 });
+  if (category) {
+    result = result.filter((p) => p.category.slug === category);
   }
+
+  if (featured === 'true') {
+    result = result.filter((p) => p.featured);
+  }
+
+  if (search) {
+    const q = search.toLowerCase();
+    result = result.filter(
+      (p) =>
+        p.name.toLowerCase().includes(q) ||
+        p.description.toLowerCase().includes(q)
+    );
+  }
+
+  if (limit) {
+    result = result.slice(0, parseInt(limit));
+  }
+
+  return NextResponse.json(result);
 }
