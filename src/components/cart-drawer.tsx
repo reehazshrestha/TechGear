@@ -28,7 +28,7 @@ export function CartDrawer() {
 
   return (
     <Sheet open={isOpen} onOpenChange={(open) => !open && closeCart()}>
-      <SheetContent className="w-full sm:max-w-lg flex flex-col">
+      <SheetContent className="w-full sm:max-w-lg flex flex-col h-full overflow-hidden">
         <SheetHeader>
           <SheetTitle className="flex items-center gap-2">
             <ShoppingBag className="h-5 w-5" />
@@ -47,15 +47,15 @@ export function CartDrawer() {
           </div>
         ) : (
           <>
-            <ScrollArea className="flex-1 -mx-6 px-6">
+            <ScrollArea className="flex-1 min-h-0 -mx-6 px-6">
               <div className="space-y-4 py-4">
                 {cart.items.map((item) => (
                   <div
                     key={item.id}
-                    className="flex gap-4 p-3 rounded-lg bg-muted/50 hover:bg-muted transition-colors"
+                    className="flex gap-3 p-3 rounded-lg bg-muted/50 hover:bg-muted transition-colors"
                   >
                     {/* Product Image */}
-                    <div className="relative w-20 h-20 rounded-lg overflow-hidden bg-muted flex-shrink-0">
+                    <div className="w-16 h-16 xs:w-20 xs:h-20 rounded-lg overflow-hidden bg-muted shrink-0">
                       <img
                         src={item.product.image}
                         alt={item.product.name}
@@ -65,15 +65,20 @@ export function CartDrawer() {
 
                     {/* Product Info */}
                     <div className="flex-1 min-w-0">
-                      <h4 className="font-medium text-sm line-clamp-2 mb-1">
-                        {item.product.name}
-                      </h4>
-                      <p className="text-sm text-muted-foreground mb-2">
-                        {formatCurrency(item.product.price)}
+                      <div className="flex items-start justify-between gap-2">
+                        <h4 className="font-medium text-sm line-clamp-2 leading-tight">
+                          {item.product.name}
+                        </h4>
+                        <span className="font-semibold text-sm shrink-0">
+                          {formatCurrency(item.product.price * item.quantity)}
+                        </span>
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-0.5 mb-2">
+                        {formatCurrency(item.product.price)} each
                       </p>
 
                       {/* Quantity Controls */}
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1.5">
                         <Button
                           variant="outline"
                           size="icon"
@@ -84,7 +89,7 @@ export function CartDrawer() {
                         >
                           <Minus className="h-3 w-3" />
                         </Button>
-                        <span className="w-8 text-center text-sm font-medium">
+                        <span className="w-6 text-center text-sm font-medium">
                           {item.quantity}
                         </span>
                         <Button
@@ -107,19 +112,12 @@ export function CartDrawer() {
                         </Button>
                       </div>
                     </div>
-
-                    {/* Item Total */}
-                    <div className="text-right">
-                      <span className="font-semibold">
-                        {formatCurrency(item.product.price * item.quantity)}
-                      </span>
-                    </div>
                   </div>
                 ))}
               </div>
             </ScrollArea>
 
-            <div className="mt-auto">
+            <div className="shrink-0">
               <Separator className="my-4" />
 
               {/* Order Summary */}
